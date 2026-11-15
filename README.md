@@ -10,8 +10,8 @@ AMP community after working the template out against the game's own server build
 
 - Native Linux server via anonymous SteamCMD (`4268160`), so nothing is redistributed
 - **Explicit query port.** This is the important one — see *Query port* below
-- The full 31 settings the server actually exposes, grouped by category, with the
-  difficulty presets the game ships, including respawn scaling and server region
+- The full 32 settings in the AMP manifest, grouped by category, including the
+  current vendor schema for ports, AFK handling, respawn scaling and server region
 - Tail-based readiness and join/leave detection from the server log
 - Docker-capable, but works without a container too
 
@@ -21,10 +21,10 @@ AMP community after working the template out against the game's own server build
 |---|---|
 | `manifest.json` | Lets AMP add this repo by URL under *Configuration → Instance Deployment* |
 | `everlast.kvp` | Template root: metadata, executable, command line, console regexes, limits |
-| `everlastconfig.json` | Settings manifest — the 31 server settings exposed in the AMP UI |
+| `everlastconfig.json` | Settings manifest — the 32 settings exposed in the AMP UI |
 | `everlastmetaconfig.json` | Tells AMP which files are importable/auto-mapped |
 | `everlastports.json` | UDP game port (`9003`) and query port (`27019`) |
-| `everlaststart.json` | Pre-start stage that writes `queryPort` into `appsettings.json` |
+| `everlaststart.json` | Pre-start stage that writes `NetworkConfig.QueryPort` into `appsettings.json` |
 | `everlastupdates.json` | SteamCMD update definition |
 
 ## Install
@@ -61,7 +61,7 @@ template up without restarting the controller.
 
 | Requirement | Detail |
 |---|---|
-| **`python3` at `/usr/bin/python3`** | **Required.** The pre-start stage that writes `queryPort` is a Python one-liner. Verified on `cubecoders/ampbase:debian` (3.13) and on a bare Debian host (3.12). If your image lacks it, either install `python3` or delete the pre-start stage and set `queryPort` by hand. |
+| **`python3` at `/usr/bin/python3`** | **Required.** The pre-start stage that writes `NetworkConfig.QueryPort` is a Python one-liner. Verified on `cubecoders/ampbase:debian` (3.13) and on a bare Debian host (3.12). If your image lacks it, either install `python3` or delete the pre-start stage and set `QueryPort` by hand. |
 | Linux target, x86-64 | The server is a native Linux AOT build. No Wine or Proton. |
 | ~1 GB free disk | Server install is ~950 MB before worlds. |
 | `libicu` | Required by the .NET runtime. Present on standard Debian/Ubuntu images. |
@@ -82,18 +82,19 @@ For the default game port `9003` that yields **`27019`**, which collides with an
 game's default query port. Two Everlast servers on one machine, or Everlast beside that
 other title, can end up fighting over the same query port.
 
-**`NetworkConfig.queryPort` can be set explicitly and the server honours it.** Newer
-server builds added it as a first-class setting (live on Steam since 2026-10-28). This
-template therefore sets it explicitly and never relies on the derived value:
+`NetworkConfig.QueryPort` is the current vendor schema's explicit Steam query-port key. The
+v5 template maps and writes AMP's allocated port there; the public build `26380401` serialized
+the legacy lowercase `queryPort` property. Existing game servers are unchanged by this
+template update, so update them to a compatible build before relying on the current schema:
 
 - `everlastports.json` declares `QueryPort` on `27019`
 - `everlaststart.json` runs a pre-start stage that writes
-  `NetworkConfig.queryPort` into `appsettings.json` from AMP's assigned port, so AMP's
+  `NetworkConfig.QueryPort` into `appsettings.json` from AMP's assigned port, so AMP's
   port allocation always wins
 - the settings manifest exposes it for manual override
 
-If you are on an older server build without `NetworkConfig.queryPort`, the derived value
-still applies and you should avoid stacking servers whose ports would collide.
+A server build that does not recognize the current `NetworkConfig.QueryPort` property may
+continue to use its derived fallback; update the game binary before relying on this setting.
 
 ## Verified measurements
 
@@ -205,10 +206,40 @@ Verified against the published server build and the vendor's own `templates/` de
 **`Max Players` now defaults to `100`**, not `16`. The old default produced a fresh server
 that quietly accepted a sixth of the players the game allows.
 
-**`AfkConfig.ThresholdSeconds` is deliberately not exposed.** The vendor documented it in the
-README commit of 3 November 2026, but the public server build (`26380401`, published 2 November
-2026 20:00 UTC) does not contain the setting — the binary has no `AfkConfig` type. Adding a
-field for it would look configured and do nothing. Expose it when a build that contains it ships.
+## Config version 6 — required from server build 0.13021.0
+
+Server build `0.13021.0` (Steam build `26642781`, published 2026-11-13) changed
+`NetworkConfig.Location` from a string to an integer enum. A template carrying the old string
+values cannot be imported by AMP against that build:
+
+```
+Unable to express Usa from ServerLocation as Integer
+Not importing ServerLocation: '0' is not one of this setting's options
+```
+
+Version 6 maps the region as `0` = USA / Americas, `1` = Europe, `2` = Oceania, and maps the ports
+to the camelCase keys the server writes (`NetworkConfig.port`, `NetworkConfig.queryPort`). The
+pre-start stage writes `queryPort` in that spelling and removes any stale `QueryPort` key so the
+file cannot end up carrying both.
+
+Running a pre-v6 template against `0.13021.0` leaves the instance unable to start its application.
+
+## Settings added in config version 5
+
+The current vendor defaults use `NetworkConfig.Port` and `NetworkConfig.QueryPort`; AMP's
+allocated ports now map to those names, and the pre-start stage writes the allocated query
+port to `QueryPort`.
+
+`AfkConfig.ThresholdSeconds` is included with a default of `600` seconds. Set it to `0` to
+turn AFK handling off; other values are clamped by the server to 60–86400 seconds. The current
+vendor README describes this as a current setting, but the public Steam branch remains build
+`26380401` (release `0.13005.0`), and a string scan of its installed `Raptor.Game` binary found
+no `AfkConfig` type name. Runtime support is therefore unverified; do not rely on this field until
+it is checked against a compatible server build. This template update does not modify existing
+instances.
+
+When implemented, the server marks idle players AFK, excludes them from event rewards and player-count
+scaling, and removes them first when a full server needs a slot; staff and the host are never removed.
 
 ## Licence and credit
 

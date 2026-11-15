@@ -329,16 +329,16 @@
         "DisplayName": "Server Region",
         "Category": "Everlast:stadia_controller",
         "Subcategory": "Advanced:cog:4",
-        "Description": "Region shown next to the server in the in-game server browser. Cosmetic only - it does not change latency or which players can join.",
+        "Description": "Region shown next to the server in the in-game server browser. Cosmetic only - it does not change latency or which players can join. Server builds from 0.13021.0 store this as an integer, so the values are numeric.",
         "Keywords": "region,location,country,area,browser",
         "FieldName": "ServerLocation",
         "InputType": "enum",
         "ParamFieldName": "$.NetworkConfig.Location",
-        "DefaultValue": "Usa",
+        "DefaultValue": "0",
         "EnumValues": {
-            "Usa": "USA / Americas",
-            "Eu": "Europe",
-            "Oce": "Oceania"
+            "0": "USA / Americas",
+            "1": "Europe",
+            "2": "Oceania"
         }
     },
     {
@@ -448,5 +448,20 @@
             "Error": "Error",
             "Fatal": "Fatal"
         }
+    },
+    {
+        "DisplayName": "AFK Threshold",
+        "Category": "Everlast:stadia_controller",
+        "Subcategory": "Advanced:cog:4",
+        "Description": "Seconds without activity before a player is marked AFK. AFK players are skipped for event rewards and player-count scaling, and are removed first when a full server needs a slot; staff and the host are never removed. Set to 0 to disable AFK. Nonzero values are clamped to 60–86400 seconds.",
+        "Keywords": "afk,idle,kick,timeout,threshold",
+        "FieldName": "AfkThresholdSeconds",
+        "InputType": "number",
+        "ParamFieldName": "$.AfkConfig.ThresholdSeconds",
+        "DefaultValue": "600",
+        "EnumValues": {},
+        "MinValue": "0",
+        "MaxValue": "86400",
+        "Suffix": "seconds"
     }
 ]
