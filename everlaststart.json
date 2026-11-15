@@ -4,7 +4,7 @@
         "UpdateSourcePlatform": "Linux",
         "UpdateSource": "Executable",
         "UpdateSourceData": "/usr/bin/python3",
-        "UpdateSourceArgs": "-c \"import json,os,sys;p='{{$FullBaseDir}}appsettings.json';d={};os.path.exists(p) and (d:=json.load(open(p)));n=d.setdefault('NetworkConfig',{});n.pop('QueryPort',None);n['queryPort']=int('{{$QueryPort}}');json.dump(d,open(p,'w'),indent=2);print('everlast-prestart: queryPort',{{$QueryPort}})\"",
+        "UpdateSourceArgs": "-c \"import json,os,sys;p='{{$FullBaseDir}}appsettings.json';d={};os.path.exists(p) and (d:=json.load(open(p)));n=d.setdefault('NetworkConfig',{});n.pop('QueryPort',None);n['queryPort']=int('{{$QueryPort}}');d.setdefault('AfkConfig',{}).setdefault('ThresholdSeconds',600);json.dump(d,open(p,'w'),indent=2);print('everlast-prestart: queryPort',{{$QueryPort}},'afk',d['AfkConfig']['ThresholdSeconds'])\"",
         "SkipOnFailure": false
     }
 ]
