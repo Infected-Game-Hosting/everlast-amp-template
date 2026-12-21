@@ -33,15 +33,25 @@ There are two routes. Pick whichever suits you.
 
 ### Option A — add this repo by URL (easiest)
 
-In AMP: **Configuration → Instance Deployment → Configuration Repositories → Add**, then
-give it:
+In AMP: **Configuration → Instance Deployment → Instance Management tab →
+Configuration Repositories → Add**.
+
+Give it the **owner/repo** form, not the full URL:
 
 ```
-https://github.com/Infected-Game-Hosting/everlast-amp-template
+Infected-Game-Hosting/everlast-amp-template
 ```
 
-AMP reads `manifest.json` from the repo and pulls the templates automatically. Fetch and
-refresh the template list afterwards and `Everlast` appears as a deployable app.
+> **Note:** pasting the full `https://github.com/...` URL is accepted by the field but does
+> **not** work in practice — the repository is not picked up. Use the `owner/repo` form
+> above. If you already added the URL form, remove that entry and re-add it as
+> `owner/repo`.
+
+AMP reads `manifest.json` from the repo and pulls the templates automatically. The
+`Everlast` template then appears as a deployable app.
+
+To refresh the list, use the blue **Fetch Latest** button in the Configuration Repositories
+box. There is no separate "Refresh Template List" button.
 
 ### Option B — copy the files in
 
@@ -52,10 +62,23 @@ side:
 <AMP-ADS>/Plugins/ADSModule/DeploymentTemplates/<your-templates-repo>/
 ```
 
-Then refresh the template list in the ADS.
+Then use the blue **Fetch Latest** button in the Configuration Repositories box to pick
+the template up without restarting the controller.
 
-Either way, use *Configuration → Instance Deployment → Refresh Template List* to pick the
-template up without restarting the controller.
+### Setting the server region
+
+By default a new instance shows as **US** in the server browser. To change it, edit
+**`NetworkConfig.Location`** in the instance settings:
+
+| Value | Region |
+|---|---|
+| `0` | USA / Americas |
+| `1` | Europe |
+| `2` | Oceania |
+
+This is the **cosmetic browser region only** — it does not move the server or change
+latency. Your instance still runs wherever you deployed it (e.g. the Ryzen 9 node for OCE
+players).
 
 ### Requirements
 
